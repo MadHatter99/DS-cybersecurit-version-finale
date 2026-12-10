@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Admin dashboard{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="section-head">
+      <div><h2>Dashboard</h2><p class="muted">Signed in as {{ me.username }} · administrator</p></div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('admin_product_new') }}">+ New product</a>
+    </div>
+
+    <div class="fix-banner">
+      <strong>Hardened build.</strong> Parameterised queries, CSRF tokens on every state change,
+      ownership checks on orders/profiles, and hashed passwords. See <code>SECURITY-FIXES.txt</code>.
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="k">Users</div><div class="v">{{ stats.users }}</div><div class="d">↑ 3 this week</div></div>
+      <div class="stat"><div class="k">Products</div><div class="v">{{ stats.products }}</div><div class="d">all signed</div></div>
+      <div class="stat"><div class="k">Orders</div><div class="v">{{ stats.orders }}</div><div class="d">↑ 12% MoM</div></div>
+      <div class="stat"><div class="k">Revenue</div><div class="v">${{ '%.0f'|format(stats.revenue) }}</div><div class="d">lifetime</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Recent orders</h3>
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_orders') }}">View all</a>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Customer</th><th>Total</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for o in recent %}
+              <tr>
+                <td>#{{ o.id }}</td>
+                <td>{{ o.username }}</td>
+                <td>${{ '%.2f'|format(o.total) }}</td>
+                <td><span class="status status-{{ o.status }}">{{ o.status }}</span></td>
+                <td><a class="btn btn-ghost btn-sm" href="{{ url_for('order_detail', order_id=o.id) }}">Open</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Activity</h3><a class="btn btn-ghost btn-sm" href="{{ url_for('admin_audit') }}">Log</a></div>
+        <div class="panel-body">
+          {% for l in logs %}
+            <div class="row" style="align-items:flex-start;padding:.5rem 0;border-bottom:1px solid var(--line)">
+              <span class="avatar" style="width:26px;height:26px;font-size:.68rem">{{ l.actor[0] }}</span>
+              <div class="grow">
+                <div class="small"><strong>{{ l.actor }}</strong> <span class="mono faint">{{ l.action }}</span></div>
+                <div class="small faint">{{ l.detail }}</div>
+              </div>
+              <span class="small faint">{{ l.created_at[11:16] }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

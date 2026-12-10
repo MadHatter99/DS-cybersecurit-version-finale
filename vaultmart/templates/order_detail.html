@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Order #{{ o.id }}{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="container">
+    <!-- ====================================================================
+         [VULN: IDOR]
+         This page renders whatever order id is in the URL. There is no
+         `if order.user_id != session.uid: abort(403)` check in app.py.
+         Change the URL to /order/1, /order/2, ... to read other customers'
+         orders (name, address, items, card last-4).
+         ==================================================================== -->
+    <div class="crumbs"><a href="{{ url_for('orders') }}">Orders</a> / #{{ o.id }}</div>
+
+    <div class="section-head">
+      <div>
+        <h2>Order #{{ o.id }}</h2>
+        <p class="muted">Placed {{ o.created_at }} · <span class="status status-{{ o.status }}">{{ o.status }}</span></p>
+      </div>
+      <div class="row">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('invoice', order_id=o.id) }}">Download invoice</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('orders') }}">All orders</a>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-head"><h3>Items</h3></div>
+        <table>
+          <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Line</th></tr></thead>
+          <tbody>
+            {% for it in items %}
+              <tr>
+                <td>{{ it.name }}</td>
+                <td>{{ it.qty }}</td>
+                <td>${{ '%.2f'|format(it.price) }}</td>
+                <td><strong>${{ '%.2f'|format(it.price * it.qty) }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="panel-body">
+          <div class="summary-total"><span>Total paid</span><span>${{ '%.2f'|format(o.total) }}</span></div>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:1.25rem">
+        <div class="panel">
+          <div class="panel-head"><h3>Delivery</h3></div>
+          <div class="panel-body">
+            <dl class="kv">
+              <dt>Customer</dt><dd>{{ customer.username }} (#{{ customer.id }})</dd>
+              <dt>Ship to</dt><dd>{{ o.full_name }}<br>{{ o.address }}</dd>
+              <dt>Card</dt><dd class="mono">•••• •••• •••• {{ o.card_last4 }}</dd>
+              <dt>Note</dt><dd>{{ o.note or '—' }}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>SHA-256 seal</h3></div>
+          <div class="panel-body">
+            <p class="small muted">This order was sealed at checkout. Any change to the order would invalidate it.</p>
+            <div class="mono small" style="word-break:break-all">{{ seal }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

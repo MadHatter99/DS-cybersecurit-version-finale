@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Shop{% endblock %}
+
+{% block content %}
+
+{% if not q and not category %}
+<section class="hero">
+  <div class="container hero-inner">
+    <div>
+      <span class="eyebrow">New season · desk & audio</span>
+      <h1>Gear that earns its <em>place on your desk.</em></h1>
+      <p class="lead">
+        Thoughtfully chosen peripherals, audio and accessories — shipped from Casablanca
+        with a signed authenticity certificate on every product.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#catalogue">Browse the catalogue</a>
+        <a class="btn btn-ghost" href="{{ url_for('signup') }}">Create an account</a>
+      </div>
+      <div class="hero-stats">
+        <div><strong>10</strong><span>curated products</span></div>
+        <div><strong>48h</strong><span>local delivery</span></div>
+        <div><strong>SHA-256</strong><span>signed products</span></div>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orb orb-a"></div>
+      <div class="orb orb-b"></div>
+      <div class="hero-card">
+        <div class="row"><span class="dot"></span><span class="small faint">Authenticity check</span></div>
+        <h4>Signature verified</h4>
+        <p>Aurora Headphones · serial VM-AUD-1001</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="page" id="catalogue">
+  <div class="container">
+
+    <div class="section-head">
+      <div>
+        <h2>
+          {% if q %}
+            <!-- ============================================================
+                 [VULN: REFLECTED XSS]
+                 `q` is attacker-controlled and rendered without escaping.
+                 PoC:  /?q=<img src=x onerror=alert(document.cookie)>
+                 ============================================================ -->
+            Results for “{{ q|safe }}”
+          {% elif category %}
+            {{ category }}
+          {% else %}
+            This week's picks
+          {% endif %}
+        </h2>
+        <p class="muted">
+          {% if q %}Search matched {{ products|length }} product(s).{% else %}Hand-tested gear, no filler.{% endif %}
+        </p>
+      </div>
+      {% if q %}<a class="btn btn-ghost btn-sm" href="{{ url_for('index') }}">Clear search</a>{% endif %}
+    </div>
+
+    <div class="filters">
+      <a class="chip {{ 'active' if not category and not q }}" href="{{ url_for('index') }}">All</a>
+      {% for c in categories %}
+        <a class="chip {{ 'active' if category == c }}" href="{{ url_for('index', category=c) }}">{{ c }}</a>
+      {% endfor %}
+    </div>
+
+    {% if products %}
+      <div class="grid">
+        {% for p in products %}
+          <article class="card">
+            <a class="card-media" href="{{ url_for('product', product_id=p.id) }}">
+              <span class="badge">{{ p.category }}</span>
+              <span class="badge badge-stock {{ 'badge-low' if p.stock < 10 }}">{{ p.stock }} in stock</span>
+              <img src="{{ url_for('static', filename='img/' ~ p.image) }}" alt="{{ p.name }}">
+            </a>
+            <div class="card-body">
+              <h3><a href="{{ url_for('product', product_id=p.id) }}">{{ p.name }}</a></h3>
+              <p class="card-desc">{{ p.description }}</p>
+              <div class="card-foot">
+                <span class="price">${{ '%.2f'|format(p.price) }}</span>
+                <form method="post" action="{{ url_for('cart_add', product_id=p.id) }}">
+                  <button class="btn btn-dark btn-sm" type="submit">Add to cart</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <div class="big">🔍</div>
+        <h3>No products matched</h3>
+        <p>Try a different keyword or browse a category.</p>
+        <a class="btn btn-primary" href="{{ url_for('index') }}">Back to shop</a>
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+
+{% if all_reviews %}
+<section style="padding-bottom:3rem">
+  <div class="container">
+    <div class="section-head"><div><h2>What people are saying</h2><p class="muted">Latest reviews from the community.</p></div></div>
+    <div class="grid">
+      {% for r in all_reviews %}
+        <div class="review">
+          <div class="review-head">
+            <span class="avatar">{{ r.username[0] }}</span>
+            <strong>{{ r.username }}</strong>
+            <span class="stars">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span>
+          </div>
+          <!-- NOTE: content is escaped here (safe context), the stored-XSS
+               sink is templates/product.html where |safe is used. -->
+          <p>{{ r.content }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

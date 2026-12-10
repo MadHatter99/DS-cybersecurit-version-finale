@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Your cart{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="container">
+    <div class="section-head">
+      <div><h2>Your cart</h2><p class="muted">{{ cart_count }} item(s) ready to go.</p></div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('index') }}">Continue shopping</a>
+    </div>
+
+    {% if items %}
+      <div class="cart-layout">
+        <div class="panel">
+          <div class="panel-body" style="padding-top:.4rem;padding-bottom:.4rem">
+            {% for item in items %}
+              <div class="cart-item">
+                <a class="cart-thumb" href="{{ url_for('product', product_id=item.product.id) }}">
+                  <img src="{{ url_for('static', filename='img/' ~ item.product.image) }}" alt="{{ item.product.name }}">
+                </a>
+                <div>
+                  <h3 style="font-size:.98rem;margin:0">
+                    <a href="{{ url_for('product', product_id=item.product.id) }}" style="color:var(--ink)">{{ item.product.name }}</a>
+                  </h3>
+                  <div class="small muted">${{ '%.2f'|format(item.product.price) }} each · {{ item.product.category }}</div>
+                  <div class="row mt-1">
+                    <form class="qty-form" method="post" action="{{ url_for('cart_update') }}">
+                      <input type="number" name="qty-{{ item.product.id }}" value="{{ item.qty }}" min="0" max="{{ item.product.stock }}" aria-label="Quantity">
+                      <button class="btn btn-ghost btn-sm" type="submit">Update</button>
+                    </form>
+                    <form method="post" action="{{ url_for('cart_remove', product_id=item.product.id) }}">
+                      <button class="btn btn-danger-ghost btn-sm" type="submit">Remove</button>
+                    </form>
+                  </div>
+                </div>
+                <div class="price">${{ '%.2f'|format(item.line) }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <aside class="panel summary">
+          <div class="panel-head"><h3>Order summary</h3></div>
+          <div class="panel-body">
+            <div class="summary-line"><span>Subtotal</span><span>${{ '%.2f'|format(total) }}</span></div>
+            <div class="summary-line"><span>Delivery</span><span>Free</span></div>
+            <div class="summary-line"><span>Tax</span><span>Included</span></div>
+            <div class="summary-total"><span>Total</span><span>${{ '%.2f'|format(total) }}</span></div>
+            <a class="btn btn-primary btn-block mt-3" href="{{ url_for('checkout') }}">Proceed to checkout</a>
+            <p class="help mt-2">Card data is encrypted with AES-256-GCM before storage.</p>
+          </div>
+        </aside>
+      </div>
+    {% else %}
+      <div class="empty">
+        <div class="big">🛒</div>
+        <h3>Your cart is empty</h3>
+        <p>Add something from the catalogue to get started.</p>
+        <a class="btn btn-primary" href="{{ url_for('index') }}">Browse products</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

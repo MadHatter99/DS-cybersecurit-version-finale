@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit product' if product else 'New product' }}{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="crumbs"><a href="{{ url_for('admin_products') }}">Products</a> / {{ 'Edit' if product else 'New' }}</div>
+    <div class="section-head">
+      <div>
+        <h2>{{ 'Edit product' if product else 'New product' }}</h2>
+        <p class="muted">
+          {% if product %}
+            Serial <span class="mono">{{ product.serial }}</span> · re-signing happens on save.
+          {% else %}
+            A serial and SHA-256 signature are generated automatically.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <form class="form-card" method="post"
+          action="{{ url_for('admin_product_edit', product_id=product.id) if product else url_for('admin_product_new') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="two-col" style="grid-template-columns:1fr 1fr;gap:0 1.25rem">
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" name="name" value="{{ product.name if product }}" required>
+        </div>
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category" name="category">
+            {% for c in categories %}
+              <option value="{{ c }}" {{ 'selected' if product and product.category == c }}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="price">Price (USD)</label>
+          <input id="price" name="price" type="number" step="0.01" min="0" value="{{ product.price if product else '' }}" required>
+        </div>
+        <div class="field">
+          <label for="stock">Stock</label>
+          <input id="stock" name="stock" type="number" min="0" value="{{ product.stock if product else 10 }}" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" required>{{ product.description if product }}</textarea>
+      </div>
+
+      <div class="two-col" style="grid-template-columns:1fr 1fr;gap:0 1.25rem">
+        <div class="field">
+          <label for="image">Image</label>
+          <select id="image" name="image">
+            {% for img in ['headphones.svg','keyboard.svg','mouse.svg','monitor.svg','speaker.svg','webcam.svg','hub.svg','stand.svg','backpack.svg','lamp.svg'] %}
+              <option value="{{ img }}" {{ 'selected' if product and product.image == img }}>{{ img }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if product %}
+          <div class="field">
+            <label>Serial</label>
+            <input value="{{ product.serial }}" disabled>
+            <div class="help">Serial is immutable; changing name/price triggers a new signature.</div>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="row mt-2">
+        <button class="btn btn-primary" type="submit">{{ 'Save changes' if product else 'Create product' }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin_products') }}">Cancel</a>
+      </div>
+      <p class="help mt-2">Submitted with a per-session CSRF token; price and stock are clamped server-side.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

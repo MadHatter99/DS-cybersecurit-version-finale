@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Card vault{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="section-head">
+      <div><h2>Card vault</h2><p class="muted">AES-256-GCM ciphertexts decrypted for the admin session</p></div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_orders') }}">Orders</a>
+    </div>
+
+    <div class="vuln-banner">
+      <strong>Crypto exposure.</strong> Card PANs are encrypted with AES-256-GCM at rest, but the key
+      sits in <code>instance/keys/app_secret.key</code> next to the database and this page decrypts
+      everything for any admin. Encryption alone does not protect the data if key custody is weak.
+    </div>
+
+    <div class="panel mb-0" style="margin-bottom:1.5rem">
+      <div class="panel-body">
+        <div class="row wrap" style="gap:2.5rem">
+          <div><div class="small faint">Cipher</div><strong>AES-256-GCM</strong></div>
+          <div><div class="small faint">Nonce</div><strong>96-bit random</strong></div>
+          <div><div class="small faint">Auth tag</div><strong>128-bit</strong></div>
+          <div><div class="small faint">AAD</div><strong class="mono">vaultmart/card/v1</strong></div>
+          <div><div class="small faint">Key file</div><strong class="mono">instance/keys/app_secret.key</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Stored payment records</h3><span class="tag">{{ rows|length }} records</span></div>
+      <table>
+        <thead><tr><th>Order</th><th>Customer</th><th>Masked</th><th>Decrypted PAN</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td>#{{ r.id }}</td>
+              <td>{{ r.username }}</td>
+              <td class="mono small muted">{{ r.masked }}</td>
+              <td class="mono" style="color:var(--danger);font-weight:600">{{ r.pan }}</td>
+              <td>${{ '%.2f'|format(r.total) }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted center" style="padding:2rem">No payment records.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel mt-3">
+      <div class="panel-head"><h3>How the ciphertext is stored</h3></div>
+      <div class="panel-body">
+        <p class="small muted mb-0" style="margin-bottom:.6rem">
+          Each row stores <span class="mono">base64( nonce[12] || ciphertext || tag[16] )</span>.
+          Decrypt offline with the key file:
+        </p>
+        <div class="secret"><span class="k"># dump a ciphertext</span>
+sqlite3 instance/vaultmart.db "SELECT card_ciphertext FROM orders LIMIT 1;"
+
+<span class="k"># then, in Python</span>
+from crypto_utils import aes_decrypt
+print(aes_decrypt(blob))</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

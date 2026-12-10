@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+  <div class="auth-split">
+    <aside class="auth-aside">
+      <span class="eyebrow" style="color:#c7d2fe">Join VaultMart</span>
+      <h2>One account.<br>Everything in one place.</h2>
+      <p>Save your delivery details, reorder in two clicks and keep every invoice.</p>
+      <ul class="auth-list">
+        <li>Free account, no card required to browse</li>
+        <li>Encrypted checkout</li>
+        <li>Community reviews on every product</li>
+      </ul>
+    </aside>
+
+    <div class="auth-main">
+      <h2>Create your account</h2>
+      <p class="muted small">Takes about thirty seconds.</p>
+
+      <form method="post" action="{{ url_for('signup') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" required minlength="3" autocomplete="username">
+          <div class="help">Letters, numbers and underscores.</div>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+          <div class="help">At least 8 characters. Stored as a salted scrypt hash.</div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+      </form>
+
+      <div class="form-foot">
+        Already registered? <a href="{{ url_for('login') }}">Sign in</a>.
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

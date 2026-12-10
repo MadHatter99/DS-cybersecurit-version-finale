@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Invoice #{{ o.id }}{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="container" style="max-width:860px">
+    <div class="no-print section-head">
+      <div><h2>Invoice</h2><p class="muted">Printable receipt for order #{{ o.id }}.</p></div>
+      <div class="row">
+        <button class="btn btn-primary btn-sm" onclick="window.print()">Print / Save PDF</button>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('order_detail', order_id=o.id) }}">Back to order</a>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         [VULN: IDOR]
+         The invoice route also lacks an ownership check: /order/1/invoice,
+         /order/2/invoice ... leak other users' billing addresses and totals.
+         ==================================================================== -->
+    <div class="panel">
+      <div class="panel-body" style="padding:2.4rem">
+        <div class="spread" style="align-items:flex-start">
+          <div>
+            <div class="brand" style="color:var(--ink)">
+              <span class="brand-mark">◈</span>
+              <span>VaultMart<small style="color:var(--ink-faint)">secure-ish commerce</small></span>
+            </div>
+            <p class="small muted" style="margin-top:1rem">
+              VaultMart Labs<br>
+              14 Boulevard Zerktouni<br>
+              Casablanca, Morocco
+            </p>
+          </div>
+          <div style="text-align:right">
+            <div class="tag">Invoice</div>
+            <h1 style="font-size:1.8rem;margin:.6rem 0 .2rem">#{{ '%05d'|format(o.id) }}</h1>
+            <div class="small muted">{{ o.created_at }}</div>
+            <div class="small muted">Status: {{ o.status }}</div>
+          </div>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:1.8rem 0">
+
+        <div class="two-col">
+          <div>
+            <div class="small faint" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700">Billed to</div>
+            <p style="margin:.4rem 0 0">
+              <strong>{{ customer.username }}</strong><br>
+              {{ customer.email or 'no email on file' }}<br>
+              {{ o.full_name }}<br>
+              {{ o.address }}
+            </p>
+          </div>
+          <div>
+            <div class="small faint" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700">Payment</div>
+            <p style="margin:.4rem 0 0">
+              Card ending <span class="mono">•••• {{ o.card_last4 }}</span><br>
+              Method: AES-256-GCM encrypted record<br>
+              Captured: {{ o.created_at }}
+            </p>
+          </div>
+        </div>
+
+        <table style="margin-top:1.8rem">
+          <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th style="text-align:right">Amount</th></tr></thead>
+          <tbody>
+            {% for it in items %}
+              <tr>
+                <td>{{ it.name }}</td>
+                <td>{{ it.qty }}</td>
+                <td>${{ '%.2f'|format(it.price) }}</td>
+                <td style="text-align:right">${{ '%.2f'|format(it.price * it.qty) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <div style="margin-left:auto;max-width:300px;margin-top:1.2rem">
+          <div class="summary-line"><span>Subtotal</span><span>${{ '%.2f'|format(o.total) }}</span></div>
+          <div class="summary-line"><span>Delivery</span><span>Included</span></div>
+          <div class="summary-line"><span>Tax</span><span>Included</span></div>
+          <div class="summary-total"><span>Total paid</span><span>${{ '%.2f'|format(o.total) }}</span></div>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:1.8rem 0">
+
+        <div class="small">
+          <div class="faint" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700">SHA-256 document seal</div>
+          <div class="mono" style="word-break:break-all;margin-top:.35rem">{{ seal }}</div>
+          <p class="faint" style="margin-top:.5rem">
+            Verify with: sha256(order_id | user_id | total | app secret). Tampering with any field breaks the seal.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="section-head">
+      <div><h2>Users</h2><p class="muted">{{ users|length }} account(s) · password hashes only</p></div>
+      <form class="searchbar" method="get" action="{{ url_for('admin_users') }}" style="background:var(--bg-soft);border-color:var(--line)">
+        <input name="q" value="{{ q }}" placeholder="Search users…" style="color:var(--ink)">
+        <button type="submit" style="color:var(--ink-soft)">⌕</button>
+      </form>
+    </div>
+
+    <div class="fix-banner">
+      <strong>SQLi fixed.</strong> The search box binds the term with <code>?</code>
+      placeholders and escapes LIKE wildcards; <code>%' OR 1=1--</code> returns no rows.
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>User</th><th>Email</th><th>Role</th><th>Joined</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td>#{{ u.id }}</td>
+              <td>
+                <div class="row">
+                  <span class="avatar">{{ u.username[0] }}</span>
+                  <strong>{{ u.username }}</strong>
+                  {% if u.id == me.id %}<span class="small faint">(you)</span>{% endif %}
+                </div>
+              </td>
+              <td class="muted">{{ u.email or '—' }}</td>
+              <td><span class="status role-{{ u.role }}">{{ u.role }}</span></td>
+              <td class="small muted nowrap">{{ u.created_at[:10] }}</td>
+              <td>
+                <div class="row">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_user_detail', user_id=u.id) }}">Manage</a>
+                  {% if u.id != me.id %}
+                    <!-- ================================================
+                         [FIX: CSRF via GET]
+                         POST uniquement plus un jeton CSRF ; un GET ou une
+                         balise <img> ne peut plus déclencher la suppression.
+                         ================================================ -->
+                    <form class="inline-form" method="post"
+                          action="{{ url_for('admin_user_delete', user_id=u.id) }}"
+                          data-confirm="Delete {{ u.username }}?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="muted center" style="padding:2rem">No users matched “{{ q }}”.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

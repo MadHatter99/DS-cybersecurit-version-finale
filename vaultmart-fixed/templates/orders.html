@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}My orders{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="container">
+    <div class="section-head">
+      <div><h2>Your orders</h2><p class="muted">Invoices are signed with SHA-256.</p></div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('index') }}">Shop again</a>
+    </div>
+
+    {% if orders %}
+      <div class="panel">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th><th>Date</th><th>Card</th><th>Total</th><th>Status</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in orders %}
+              <tr>
+                <td><strong>#{{ o.id }}</strong></td>
+                <td class="muted">{{ o.created_at }}</td>
+                <td class="muted">{{ o.card_last4 and '•••• ' ~ o.card_last4 }}</td>
+                <td><strong>${{ '%.2f'|format(o.total) }}</strong></td>
+                <td><span class="status status-{{ o.status }}">{{ o.status }}</span></td>
+                <td>
+                  <div class="row">
+                    <a class="btn btn-ghost btn-sm" href="{{ url_for('order_detail', order_id=o.id) }}">View</a>
+                    <a class="btn btn-ghost btn-sm" href="{{ url_for('invoice', order_id=o.id) }}">Invoice</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">
+        <div class="big">📦</div>
+        <h3>No orders yet</h3>
+        <p>Once you check out, your orders and invoices will appear here.</p>
+        <a class="btn btn-primary" href="{{ url_for('index') }}">Start shopping</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

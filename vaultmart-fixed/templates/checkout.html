@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="container">
+    <div class="crumbs"><a href="{{ url_for('cart') }}">Cart</a> / Checkout</div>
+    <div class="section-head">
+      <div><h2>Checkout</h2><p class="muted">Delivery details and payment.</p></div>
+      <span class="tag">🔒 AES-256-GCM</span>
+    </div>
+
+    <div class="cart-layout">
+      <form class="form-card" method="post" action="{{ url_for('checkout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h3 style="font-size:1.05rem">Delivery</h3>
+        <div class="field">
+          <label for="full_name">Full name</label>
+          <input id="full_name" name="full_name" value="{{ me.username|capitalize }}" required>
+        </div>
+        <div class="field">
+          <label for="address">Shipping address</label>
+          <textarea id="address" name="address" placeholder="Street, city, postal code, country" required></textarea>
+        </div>
+        <div class="field">
+          <label for="note">Delivery note <span class="faint">(optional)</span></label>
+          <input id="note" name="note" placeholder="e.g. leave with the concierge">
+        </div>
+
+        <h3 style="font-size:1.05rem;margin-top:1.6rem">Payment</h3>
+        <div class="field">
+          <label for="card_number">Card number</label>
+          <input id="card_number" name="card_number" inputmode="numeric" placeholder="4242 4242 4242 4242"
+                 value="4242 4242 4242 4242" required>
+          <div class="help">Test card pre-filled. Stored encrypted (AES-256-GCM) — decryptable in the admin vault.</div>
+        </div>
+        <div class="row">
+          <div class="field grow">
+            <label for="expiry">Expiry</label>
+            <input id="expiry" name="expiry" placeholder="12/29" value="12/29" required>
+          </div>
+          <div class="field grow">
+            <label for="cvc">CVC</label>
+            <input id="cvc" name="cvc" placeholder="123" value="123" required>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit">Pay ${{ '%.2f'|format(total) }} and place order</button>
+        <p class="help center mt-2">Protected by a per-session CSRF token and server-side amount recalculation.</p>
+      </form>
+
+      <aside class="panel summary">
+        <div class="panel-head"><h3>Your items</h3></div>
+        <div class="panel-body">
+          {% for item in items %}
+            <div class="summary-line">
+              <span>{{ item.product.name }} <span class="faint">×{{ item.qty }}</span></span>
+              <span>${{ '%.2f'|format(item.line) }}</span>
+            </div>
+          {% endfor %}
+          <div class="summary-line mt-2"><span>Subtotal</span><span>${{ '%.2f'|format(total) }}</span></div>
+          <div class="summary-line"><span>Delivery</span><span>Free</span></div>
+          <div class="summary-line"><span>Tax</span><span>Included</span></div>
+          <div class="summary-total"><span>Total</span><span>${{ '%.2f'|format(total) }}</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

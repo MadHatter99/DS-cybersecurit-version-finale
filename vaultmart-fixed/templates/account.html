@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Profile · ' ~ user.username if viewing_other else 'Your account' }}{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="container">
+    {% if viewing_other %}
+      <!-- ================================================================
+           [FIX: IDOR — PROFILE]
+           Seuls le propriétaire ou un administrateur peuvent charger cette
+           vue. Le mot de passe n'est jamais affiché ; seul un hachage scrypt
+           existe au repos.
+           ================================================================ -->
+      <div class="crumbs"><a href="{{ url_for('index') }}">Shop</a> / Profile / {{ user.username }}</div>
+      <div class="section-head">
+        <div class="row">
+          <span class="avatar" style="width:48px;height:48px;font-size:1.1rem">{{ user.username[0] }}</span>
+          <div>
+            <h2 style="margin:0">{{ user.username }}</h2>
+            <p class="muted mb-0">Member since {{ user.created_at }} · <span class="status role-{{ user.role }}">{{ user.role }}</span></p>
+          </div>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('account') }}">Back to my account</a>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head"><h3>Profile record</h3><span class="tag">read-only</span></div>
+          <div class="panel-body">
+            <dl class="kv">
+              <dt>User ID</dt><dd>#{{ user.id }}</dd>
+              <dt>Username</dt><dd>{{ user.username }}</dd>
+              <dt>Email</dt><dd>{{ user.email or '—' }}</dd>
+              <dt>Role</dt><dd><span class="status role-{{ user.role }}">{{ user.role }}</span></dd>
+              <dt>Created</dt><dd>{{ user.created_at }}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Bio</h3></div>
+          <div class="panel-body">
+            <!-- ==========================================================
+                 [FIX: STORED XSS — BIO]
+                 La bio est rendue avec l'échappement automatique ; le balisage
+                 est affiché comme du texte au lieu d'être interprété par le
+                 navigateur.
+                 ========================================================== -->
+            <p>{{ user.bio if user.bio else 'No bio yet.' }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel mt-3">
+        <div class="panel-head"><h3>Their orders</h3></div>
+        <table>
+          <thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for o in my_orders %}
+              <tr>
+                <td>#{{ o.id }}</td>
+                <td class="muted">{{ o.created_at }}</td>
+                <td>${{ '%.2f'|format(o.total) }}</td>
+                <td><span class="status status-{{ o.status }}">{{ o.status }}</span></td>
+                <td><a class="btn btn-ghost btn-sm" href="{{ url_for('order_detail', order_id=o.id) }}">View</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="muted">No orders.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% else %}
+      <div class="crumbs"><a href="{{ url_for('index') }}">Shop</a> / Account</div>
+      <div class="section-head">
+        <div><h2>Your account</h2><p class="muted">Manage your profile and review your orders.</p></div>
+        {% if user.role == 'admin' %}<a class="btn btn-dark btn-sm" href="{{ url_for('admin_dashboard') }}">Open admin panel</a>{% endif %}
+      </div>
+
+      <div class="two-col">
+        <form class="form-card" method="post" action="{{ url_for('account') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <!-- ==============================================================
+               [FIX: CSRF]
+               Un jeton par session est requis et le mot de passe actuel doit
+               être ressaisi, donc un POST intersite forgé ne peut pas changer
+               l'adresse e-mail.
+               ============================================================== -->
+          <h3 style="font-size:1.05rem">Profile</h3>
+          <div class="field">
+            <label>Username</label>
+            <input value="{{ user.username }}" disabled>
+            <div class="help">Usernames cannot be changed in this lab.</div>
+          </div>
+          <div class="field">
+            <label for="current_password">Current password <span class="faint">(required to save)</span></label>
+            <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" value="{{ user.email or '' }}">
+          </div>
+          <div class="field">
+            <label for="bio">Bio</label>
+            <textarea id="bio" name="bio">{{ user.bio or '' }}</textarea>
+            <div class="help">Rendered as plain text — HTML is escaped.</div>
+          </div>
+          <button class="btn btn-primary" type="submit">Save changes</button>
+        </form>
+
+        <div style="display:grid;gap:1.25rem">
+          <div class="panel">
+            <div class="panel-head"><h3>Account record</h3></div>
+            <div class="panel-body">
+              <dl class="kv">
+                <dt>User ID</dt><dd>#{{ user.id }}</dd>
+                <dt>Role</dt><dd><span class="status role-{{ user.role }}">{{ user.role }}</span></dd>
+                <dt>Created</dt><dd>{{ user.created_at }}</dd>
+              </dl>
+              <div class="notice mt-2">Passwords are stored as salted scrypt hashes in <code>users.password</code>.</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Recent orders</h3><a class="btn btn-ghost btn-sm" href="{{ url_for('orders') }}">All</a></div>
+            <table>
+              <tbody>
+                {% for o in my_orders[:4] %}
+                  <tr>
+                    <td>#{{ o.id }}</td>
+                    <td>${{ '%.2f'|format(o.total) }}</td>
+                    <td><span class="status status-{{ o.status }}">{{ o.status }}</span></td>
+                    <td><a class="btn btn-ghost btn-sm" href="{{ url_for('order_detail', order_id=o.id) }}">View</a></td>
+                  </tr>
+                {% else %}
+                  <tr><td class="muted">No orders yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }}{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="crumbs"><a href="{{ url_for('admin_users') }}">Users</a> / {{ user.username }}</div>
+    <div class="section-head">
+      <div class="row">
+        <span class="avatar" style="width:46px;height:46px;font-size:1.05rem">{{ user.username[0] }}</span>
+        <div>
+          <h2 style="margin:0">{{ user.username }}</h2>
+          <p class="muted mb-0">#{{ user.id }} · {{ user.email or 'no email' }} · <span class="status role-{{ user.role }}">{{ user.role }}</span></p>
+        </div>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_users') }}">Back</a>
+    </div>
+
+    <div class="two-col">
+      <div style="display:grid;gap:1.25rem">
+        <div class="panel">
+          <div class="panel-head"><h3>Account record</h3></div>
+          <div class="panel-body">
+            <dl class="kv">
+              <dt>User ID</dt><dd>#{{ user.id }}</dd>
+              <dt>Username</dt><dd>{{ user.username }}</dd>
+              <dt>Email</dt><dd>{{ user.email or '—' }}</dd>
+              <dt>Role</dt><dd><span class="status role-{{ user.role }}">{{ user.role }}</span></dd>
+              <dt>Created</dt><dd>{{ user.created_at }}</dd>
+              <dt>Bio</dt><dd>{{ user.bio or '—' }}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Orders</h3></div>
+          <table>
+            <thead><tr><th>#</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {% for o in orders %}
+                <tr>
+                  <td>#{{ o.id }}</td>
+                  <td class="small muted nowrap">{{ o.created_at[:10] }}</td>
+                  <td>${{ '%.2f'|format(o.total) }}</td>
+                  <td><span class="status status-{{ o.status }}">{{ o.status }}</span></td>
+                  <td><a class="btn btn-ghost btn-sm" href="{{ url_for('order_detail', order_id=o.id) }}">View</a></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5" class="muted">No orders.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:1.25rem">
+        <div class="panel">
+          <div class="panel-head"><h3>Role</h3></div>
+          <div class="panel-body">
+            <!-- [FIX: CSRF] Le changement de rôle est en POST uniquement et protégé par jeton. -->
+            <form method="post" action="{{ url_for('admin_user_role', user_id=user.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="field">
+                <label for="role">Assign role</label>
+                <select id="role" name="role">
+                  <option value="user" {{ 'selected' if user.role == 'user' }}>user</option>
+                  <option value="admin" {{ 'selected' if user.role == 'admin' }}>admin</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-block" type="submit">Update role</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Danger zone</h3></div>
+          <div class="panel-body">
+            <p class="small muted">Deleting an account is irreversible. The action is POST-only, token-protected and audited.</p>
+            {% if user.id == me.id %}
+              <button class="btn btn-ghost btn-block" disabled>Cannot delete yourself</button>
+            {% else %}
+              <form method="post" action="{{ url_for('admin_user_delete', user_id=user.id) }}"
+                    data-confirm="Delete {{ user.username }} permanently?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger btn-block" type="submit">Delete account</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

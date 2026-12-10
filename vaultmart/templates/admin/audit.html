@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="section-head">
+      <div><h2>Audit log</h2><p class="muted">Last 100 events · naive and trivially bypassable</p></div>
+    </div>
+
+    <div class="vuln-banner">
+      <strong>Logging is best-effort.</strong> Events come from application code, not a database
+      trigger, so direct SQL access (or an injection) leaves no trace. There is no integrity
+      protection on this table.
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead><tr><th>#</th><th>When</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead>
+        <tbody>
+          {% for l in logs %}
+            <tr>
+              <td class="faint">{{ l.id }}</td>
+              <td class="small muted nowrap">{{ l.created_at }}</td>
+              <td><div class="row"><span class="avatar" style="width:24px;height:24px;font-size:.65rem">{{ l.actor[0] }}</span>{{ l.actor }}</div></td>
+              <td class="mono small">{{ l.action }}</td>
+              <td class="small muted">{{ l.detail }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted center" style="padding:2rem">No events yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

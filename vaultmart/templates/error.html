@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<section class="page">
+  <div class="container center" style="padding:5rem 0">
+    <div style="font-size:4rem;font-weight:800;letter-spacing:-.05em;color:var(--brand)">{{ code }}</div>
+    <h2>{{ message }}</h2>
+    <p class="muted">If you were trying an admin action, sign in as <strong>admin</strong> first.</p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">Back to the shop</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}All orders{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="section-head">
+      <div><h2>Orders</h2><p class="muted">{{ orders|length }} order(s) across all customers</p></div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_vault') }}">Open card vault</a>
+    </div>
+
+    <div class="fix-banner">
+      <strong>CSRF fixed.</strong> Order deletion requires <code>POST</code> and a valid
+      session token; cross-site requests are rejected before the handler runs.
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead><tr><th>#</th><th>Customer</th><th>Placed</th><th>Card</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td>#{{ o.id }}</td>
+              <td>
+                <div class="row">
+                  <span class="avatar" style="width:26px;height:26px;font-size:.7rem">{{ o.username[0] }}</span>
+                  <a href="{{ url_for('admin_user_detail', user_id=o.user_id) }}">{{ o.username }}</a>
+                </div>
+              </td>
+              <td class="small muted nowrap">{{ o.created_at[:16] }}</td>
+              <td class="mono small">•••• {{ o.card_last4 }}</td>
+              <td><strong>${{ '%.2f'|format(o.total) }}</strong></td>
+              <td><span class="status status-{{ o.status }}">{{ o.status }}</span></td>
+              <td>
+                <div class="row">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('order_detail', order_id=o.id) }}">Open</a>
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('invoice', order_id=o.id) }}">Invoice</a>
+                  <form class="inline-form" method="post"
+                        action="{{ url_for('admin_order_delete', order_id=o.id) }}"
+                        data-confirm="Delete order #{{ o.id }}?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="muted center" style="padding:2rem">No orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

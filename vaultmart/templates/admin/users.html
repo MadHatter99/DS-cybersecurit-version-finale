@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="section-head">
+      <div><h2>Users</h2><p class="muted">{{ users|length }} account(s) · passwords stored in plaintext</p></div>
+      <form class="searchbar" method="get" action="{{ url_for('admin_users') }}" style="background:var(--bg-soft);border-color:var(--line)">
+        <input name="q" value="{{ q }}" placeholder="Search users…" style="color:var(--ink)">
+        <button type="submit" style="color:var(--ink-soft)">⌕</button>
+      </form>
+    </div>
+
+    <div class="vuln-banner">
+      <strong>SQLi.</strong> The search box concatenates input into
+      <code>SELECT * FROM users WHERE username LIKE '%…%'</code>.
+      Try <code>%' OR 1=1--</code> or a UNION to dump the <code>password</code> column.
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>User</th><th>Email</th><th>Password</th><th>Role</th><th>Joined</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td>#{{ u.id }}</td>
+              <td>
+                <div class="row">
+                  <span class="avatar">{{ u.username[0] }}</span>
+                  <strong>{{ u.username }}</strong>
+                  {% if u.id == me.id %}<span class="small faint">(you)</span>{% endif %}
+                </div>
+              </td>
+              <td class="muted">{{ u.email or '—' }}</td>
+              <td class="mono" style="color:var(--danger)">{{ u.password }}</td>
+              <td><span class="status role-{{ u.role }}">{{ u.role }}</span></td>
+              <td class="small muted nowrap">{{ u.created_at[:10] }}</td>
+              <td>
+                <div class="row">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_user_detail', user_id=u.id) }}">Manage</a>
+                  {% if u.id != me.id %}
+                    <!-- ================================================
+                         [VULN: CSRF via GET]
+                         Destructive action reachable with a simple <img>
+                         or <a> tag, no token, no confirmation.
+                         ================================================ -->
+                    <a class="btn btn-danger-ghost btn-sm"
+                       href="{{ url_for('admin_user_delete', user_id=u.id) }}"
+                       onclick="return confirm('Delete {{ u.username }}?')">Delete</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="muted center" style="padding:2rem">No users matched “{{ q }}”.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

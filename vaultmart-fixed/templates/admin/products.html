@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="section-head">
+      <div><h2>Products</h2><p class="muted">{{ products|length }} items · each carries a SHA-256 signature</p></div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('admin_product_new') }}">+ New product</a>
+    </div>
+
+    <div class="fix-banner">
+      <strong>CSRF fixed.</strong> Edit and delete are POST requests validated against the
+      per-session token; a forged cross-site form receives <code>400</code>.
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead><tr><th></th><th>Product</th><th>Serial</th><th>Price</th><th>Stock</th><th>Signature</th><th></th></tr></thead>
+        <tbody>
+          {% for p in products %}
+            <tr>
+              <td><div class="cart-thumb" style="width:52px;height:52px;padding:.35rem"><img src="{{ url_for('static', filename='img/' ~ p.image) }}" alt=""></div></td>
+              <td>
+                <strong>{{ p.name }}</strong>
+                <div class="small faint">{{ p.category }}</div>
+              </td>
+              <td class="mono small">{{ p.serial }}</td>
+              <td>${{ '%.2f'|format(p.price) }}</td>
+              <td>
+                {% if p.stock < 10 %}<span class="status status-shipped">{{ p.stock }} low</span>
+                {% else %}<span class="muted">{{ p.stock }}</span>{% endif %}
+              </td>
+              <td class="mono small faint">{{ p.signature[:14] }}…</td>
+              <td>
+                <div class="row">
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('product', product_id=p.id) }}">View</a>
+                  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_product_edit', product_id=p.id) }}">Edit</a>
+                  <form class="inline-form" method="post"
+                        action="{{ url_for('admin_product_delete', product_id=p.id) }}"
+                        data-confirm="Delete this product?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

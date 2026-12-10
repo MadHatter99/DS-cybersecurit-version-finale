@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Certificates{% endblock %}
+
+{% block content %}
+<div class="container admin-shell">
+  {% include "admin/_nav.html" %}
+
+  <div>
+    <div class="section-head">
+      <div><h2>Certificates &amp; signatures</h2><p class="muted">X.509 self-signed certificate and SHA-256 product seals</p></div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_vault') }}">Card vault</a>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-head"><h3>Server certificate</h3><span class="tag">SHA-256</span></div>
+        <div class="panel-body">
+          <dl class="kv">
+            <dt>Subject</dt><dd class="mono">{{ cert.subject }}</dd>
+            <dt>Issuer</dt><dd class="mono">{{ cert.issuer }}</dd>
+            <dt>Serial</dt><dd class="mono">{{ cert.serial }}</dd>
+            <dt>Valid from</dt><dd>{{ cert.not_before }}</dd>
+            <dt>Valid until</dt><dd>{{ cert.not_after }}</dd>
+            <dt>Signature</dt><dd>{{ cert.sig_algorithm }}</dd>
+            <dt>Key</dt><dd>{{ cert.key_size }}</dd>
+            <dt>SHA-256 fingerprint</dt>
+            <dd class="mono small" style="word-break:break-all">{{ cert.fingerprint }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Signing internals</h3></div>
+        <div class="panel-body">
+          <p class="small muted">
+            Product seals use <span class="mono">SHA-256(secret || serial|name|price)</span>.
+            That is a home-made MAC, not a digital signature: the "secret" is a static file,
+            so anyone with filesystem access can forge a valid seal.
+          </p>
+          <div class="field">
+            <label>SHA-256 of a sample payload</label>
+            <div class="secret">{{ sha_example }}</div>
+          </div>
+          <p class="small faint mb-0">Verify the certificate from a shell:</p>
+          <div class="secret">openssl x509 -in instance/certs/vaultmart.crt -noout -text \
+  | grep -A1 "Signature Algorithm"</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mt-3">
+      <div class="panel-head"><h3>Product signature verification</h3><span class="tag">{{ checks|length }} products</span></div>
+      <table>
+        <thead><tr><th>#</th><th>Product</th><th>Serial</th><th>Signature (SHA-256)</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for c in checks %}
+            <tr>
+              <td>{{ c.id }}</td>
+              <td>{{ c.name }}</td>
+              <td class="mono small">{{ c.serial }}</td>
+              <td class="mono small faint">{{ c.signature[:24] }}…</td>
+              <td>
+                {% if c.ok %}<span class="status status-delivered">verified</span>
+                {% else %}<span class="status status-cancelled">invalid</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
